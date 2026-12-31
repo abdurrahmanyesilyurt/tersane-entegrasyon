@@ -2,6 +2,8 @@
 
 [![ci](https://github.com/abdurrahmanyesilyurt/tersane-entegrasyon/actions/workflows/ci.yml/badge.svg)](https://github.com/abdurrahmanyesilyurt/tersane-entegrasyon/actions/workflows/ci.yml)
 
+🇬🇧 [English summary](#english-summary)
+
 **Tersane iç uygulaması + ERP entegrasyonu + RPA botu: uçtan uca çalışan bir .NET vitrin projesi.**
 Üretim planlama ekibi bir gemi projesi (tekne no), blok ve iş emri için malzeme talebi açar. Talep ERP'de satınalma
 talebine dönüşür. ERP'deki onay, mal kabul ve stok bilgisi iç sisteme geri akar. API'si olmayan eski bir ambar
@@ -292,6 +294,39 @@ docs/                   ekran görüntüleri
   Active Directory veya OpenID Connect kullanılırdı.
 - Tek ERP akışı modellendi (malzeme talebi → satınalma talebi). Gerçek bir projede iş emri, malzeme çıkışı, maliyet gibi
   akışlar aynı outbox/handler yapısına eklenir.
+
+## English summary
+
+A working .NET showcase of the three jobs an internal software team at a shipyard would do: build the in-house app,
+connect it to the ERP, and automate the old system that has no API. The UI and the rest of this README are in Turkish.
+
+> **This is a portfolio demo.** All data is fictional. The ERP is a mock written for this project: it imitates the *style*
+> of IFS Cloud's OData projections so the integration problems are realistic, but it is not IFS Cloud and uses none of its
+> schema or code.
+
+**What happens end to end.** A planner opens a material request for a ship project, block and work order. The request
+becomes a purchase requisition in the ERP, and approvals, receipts and stock levels flow back into the app. Delivery notes
+for a legacy warehouse screen are typed in from Excel by an RPA bot.
+
+| Part | Built with | Worth a look |
+|---|---|---|
+| Internal app | ASP.NET Core 10 MVC, Razor, jQuery | Dependent lists, dynamic rows, tr-TR number handling on both sides |
+| Database | SQL Server 2022, EF Core 10, T-SQL | Stored procedures, TVPs, `MERGE`, `OPENJSON`; six parallel workers claim 60 messages without overlap |
+| Integration | .NET BackgroundService, Polly | Transactional outbox, idempotency in three layers, circuit breaker, delta sync by watermark, reprocessing from the UI |
+| Mock ERP | OData v4, OAuth2 client credentials | Server-side paging, 409/400 errors, switches that simulate an outage |
+| RPA bot | Playwright for .NET, ClosedXML | Finds fields by their visible labels, waits on state instead of sleeping, screenshots every row |
+| Extras | React 19 panel, Oracle PL/SQL port | The same outbox procedures in both T-SQL and PL/SQL |
+
+**How failures are handled.** A 5xx or a network error is retried quickly by Polly, then with longer pauses from the
+outbox; a 4xx is not retried and waits for an operator. If the ERP goes down, requests queue up and are delivered once it
+returns, without duplicates.
+
+**Tests.** 36 .NET tests (xUnit v3 with a real SQL Server through Testcontainers, plus the bot end to end in headless
+Chromium) and 15 PL/SQL tests. CI also brings the whole compose stack up and runs a smoke test against it.
+
+```bash
+docker compose up -d --build     # app on :5100, mock ERP on :5101, legacy warehouse on :5102
+```
 
 ## Lisans
 
